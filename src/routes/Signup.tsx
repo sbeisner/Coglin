@@ -28,7 +28,7 @@ const MESSAGES: Record<string, string> = {
   invalid_email: 'That email address does not look right.',
   weak_password: `Passwords need at least ${MIN_PASSWORD} characters.`,
   missing_display_name: 'Please enter your name.',
-  invalid_team_number: 'Team number should be digits only — for example 607.',
+  invalid_team_number: 'Team number should be digits only, for example 607.',
   missing_team_name: 'Please enter your team name.',
 };
 
@@ -112,7 +112,7 @@ export default function Signup() {
           <Field
             name="region"
             label="Region"
-            hint="Optional — for example Maryland."
+            hint="Optional. For example, Maryland."
           />
 
           <hr className="border-border" />

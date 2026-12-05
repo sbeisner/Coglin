@@ -63,12 +63,12 @@ export default function Terms() {
 
       <Section title="Who can use Coglin">
         <P>
-          A team account is created by an adult — a coach or mentor — and that
+          A team account is created by an adult (a coach or mentor), and that
           adult is responsible for the team's use of the service. Students do
           not sign themselves up; the coach provisions their accounts, and by
           doing so is telling us the roster is theirs to manage and that the
-          paperwork a youth robotics team runs on — including the signed{' '}
-          <FirstMark /> consent and release forms — actually exists. Coglin is
+          paperwork a youth robotics team runs on, including the signed{' '}
+          <FirstMark /> consent and release forms, actually exists. Coglin is
           for FTC teams; if you are using it for something else it will probably
           still work, but nothing here was designed for it.
         </P>
@@ -87,7 +87,7 @@ export default function Terms() {
       <Section title="What a purchase buys">
         <P>
           A payment during the alpha buys access for your team for the current
-          season, at a price you chose. It is one payment — not a subscription,
+          season, at a price you chose. It is one payment. There is no subscription,
           nothing renews, and no card details are stored with us. During the
           alpha, paying is not what unlocks the product: nothing is gated behind
           it, which also means not paying takes nothing away.
@@ -96,17 +96,17 @@ export default function Terms() {
           If you paid and regret it, ask at {CONTACT} and we will refund it. No
           form, no argument. What Coglin will cost after the alpha has not been
           decided, and whatever we decide will be announced before it applies to
-          anyone — nobody who paid during the alpha gets billed a difference
+          anyone. Nobody who paid during the alpha gets billed a difference
           afterwards.
         </P>
       </Section>
 
       <Section title="Your content">
         <P>
-          Everything your team puts in — notes, tasks, photos, the lot — stays
+          Everything your team puts in (notes, tasks, photos, the lot) stays
           yours. You give us permission to store it, back it up and show it to
           your team, which is the minimum the service needs to function, and
-          nothing past that — the privacy policy spells out who touches it and
+          nothing past that. The privacy policy spells out who touches it and
           why. You are responsible for having the right to upload what you
           upload, which for photos of students means the consent process
           described in the{' '}
@@ -121,7 +121,7 @@ export default function Terms() {
         <P>
           Don't attack the service or try to get at other teams' data. Don't
           upload anything illegal, or content about a student you have no right
-          to hold. Don't resell access. Don't use Coglin to harass anyone —
+          to hold. Don't resell access. Don't use Coglin to harass anyone,
           including your own roster; it is a team tool, and coaches set the
           tone. Break these and we may suspend the team account, after telling
           the coach why.
@@ -159,7 +159,7 @@ export default function Terms() {
           Coglin has no license from, endorsement by, or relationship with{' '}
           <FirstMark />. The program is named on this site only to say who the
           software is for. Using Coglin does not satisfy, replace, or interact
-          with any obligation your team has to <FirstMark /> — your registration,
+          with any obligation your team has to <FirstMark />. Your registration,
           consent forms and competition paperwork are between you and them.
         </P>
       </Section>
@@ -169,8 +169,8 @@ export default function Terms() {
           {/* GOVERNING_LAW_TODO: entity name and state to be confirmed before ship. */}
           These terms are between you and Lilith Forge and are governed by the
           laws of [STATE], without regard to conflict-of-law rules. If a dispute
-          cannot be sorted out by email — and we would genuinely rather sort it
-          out by email — it belongs in the courts of [STATE].
+          cannot be sorted out by email (and we would genuinely rather sort it
+          out by email), it belongs in the courts of [STATE].
         </P>
       </Section>
 

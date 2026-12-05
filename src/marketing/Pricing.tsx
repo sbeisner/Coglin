@@ -59,7 +59,7 @@ const PRESETS = [
 
 const MESSAGES: Record<string, string> = {
   billing_not_configured:
-    "Checkout isn't switched on yet. Nothing is wrong on your end — try again in a few days.",
+    "Checkout isn't switched on yet. Nothing is wrong on your end. Try again in a few days.",
   invalid_seat_count: 'That roster size does not look right.',
   invalid_amount: 'That price does not look right.',
   challenge_failed: 'The anti-spam check did not pass. Reload the page and try again.',
@@ -126,7 +126,7 @@ export default function Pricing() {
       <Wrap className="pb-4">
         <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed">
           It is an alpha, and parts of it are still landing. While that is true,
-          the teams actually running a season on Coglin have a better idea what it
+          the teams running a season on Coglin have a better idea what it
           is worth than we do, so we would rather you set the number than guess at
           it. What it costs after the alpha hasn't been decided, and whatever we
           land on will not be applied backwards to anyone who paid during it.
@@ -152,7 +152,7 @@ export default function Pricing() {
               className="max-w-28"
             />
             <p className="text-muted-foreground text-xs">
-              Students, coaches and mentors — everyone who would have an account.
+              Students, coaches and mentors: everyone who would have an account.
             </p>
           </section>
 
@@ -203,7 +203,7 @@ export default function Pricing() {
                 {dollars(total)}
               </span>
               <span className="text-muted-foreground text-sm">
-                for the whole season — {seats} {seats === 1 ? 'seat' : 'seats'} &times;{' '}
+                for the whole season: {seats} {seats === 1 ? 'seat' : 'seats'} &times;{' '}
                 {dollars(rate)} each
               </span>
             </div>
@@ -212,7 +212,7 @@ export default function Pricing() {
               <p className="text-muted-foreground text-sm leading-relaxed">
                 Card payments below {dollars(MIN_TOTAL)} cost more to process than they
                 are worth, so this cannot go through. If Coglin is not worth paying for
-                yet, that is a real answer — tell us why and keep using it.
+                yet, that is a real answer. Tell us why and keep using it.
               </p>
             )}
           </section>
@@ -254,7 +254,7 @@ export default function Pricing() {
             </Button>
             <p className="text-muted-foreground mt-2 text-center text-xs">
               One payment for the {seasonLabel()} season. Not a subscription, and
-              nothing renews. Card details go straight to Stripe — they never touch
+              nothing renews. Card details go straight to Stripe and never touch
               Coglin.
             </p>
           </div>
@@ -384,7 +384,7 @@ function Receipt() {
         </h1>
         <p className="mt-4 text-sm leading-relaxed">
           Stripe has emailed your receipt. Nothing about your account changed,
-          because nothing needed to — you already had everything, and you still do
+          because nothing needed to. You already had everything, and you still do
           if you ever want a refund.
         </p>
         <p className="text-muted-foreground mt-4 text-sm leading-relaxed">

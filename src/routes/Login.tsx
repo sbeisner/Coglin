@@ -116,7 +116,7 @@ export default function Login() {
                   /forgot can never work for them and a dead end is worse than a
                   sentence telling them who to ask. */}
               <p className="text-muted-foreground text-sm leading-relaxed">
-                Forgot your password? Ask your coach — they can send you a link
+                Forgot your password? Ask your coach. They can send you a link
                 to pick a new one.
               </p>
             </form>

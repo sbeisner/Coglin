@@ -46,7 +46,7 @@ const QA: { q: string; a: ReactNode }[] = [
           the consent away and the photo comes down in the same action.
         </p>
         <p className="mt-3">
-          The limit is worth saying plainly: we can't collect a parent's consent on
+          We can't collect a parent's consent on
           your behalf. A tickbox on a website isn't consent, and we're not going
           to dress it up as one.
         </p>
@@ -57,13 +57,15 @@ const QA: { q: string; a: ReactNode }[] = [
     q: 'What actually works right now?',
     a: (
       <>
-        Boards, meetings, notes, attendance, the roster, the media library and the
-        portfolio planner. The award tracker, the outreach log and the budget pages
-        are in the nav but don't do anything yet. The{' '}
+        Boards, meetings, notes, attendance, the roster, the media library, the
+        portfolio evidence inbox, and the finance pages with their sponsor
+        tracking. The award tracker and the outreach log are in the nav but don't
+        do anything yet, and neither the page-by-page portfolio planner nor the
+        competition calendar is built. The{' '}
         <Link to="/features" className="text-foreground underline underline-offset-4">
           features page
         </Link>{' '}
-        keeps those two lists apart, and so does every table on this site.
+        describes each one.
       </>
     ),
   },

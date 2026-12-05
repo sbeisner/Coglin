@@ -60,7 +60,7 @@ export default function ForgotPassword() {
           </p>
           <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
             Nothing arrived? Check the spam folder, or try again with a
-            different address — it's easy to sign up with a school address and
+            different address. It's easy to sign up with a school address and
             then look for the mail somewhere else.
           </p>
         </div>
