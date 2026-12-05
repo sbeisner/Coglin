@@ -4,11 +4,13 @@ import Collaboration from '@tiptap/extension-collaboration';
 import CollaborationCaret from '@tiptap/extension-collaboration-caret';
 import { Placeholder } from '@tiptap/extensions';
 import { ImagePlus, Paperclip } from 'lucide-react';
+import type { EditorView } from '@tiptap/pm/view';
 import type YProvider from 'y-partyserver/provider';
 import type * as Y from 'yjs';
 import { MediaFile } from '@/components/notes/MediaFile';
 import { MediaImage } from '@/components/notes/MediaImage';
 import { useDocImages } from '@/components/notes/useDocImages';
+import { shouldPasteAsMarkdown } from '@/lib/markdownPaste';
 import { FILE_ACCEPT } from '@/lib/upload';
 import { Button } from '@/components/ui/button';
 import { docSchemaExtensions } from '../../../shared/docSchema';
@@ -117,6 +119,7 @@ export function DocEditor({
           class:
             'note-prose focus:outline-none min-h-[8rem] px-1 py-2 md:px-2',
         },
+        handlePaste: pasteMarkdown,
       },
       onUpdate: ({ editor: instance }) => {
         onChange(() => JSON.stringify(instance.getJSON()));
@@ -224,6 +227,47 @@ export function DocEditor({
       )}
     </div>
   );
+}
+
+/**
+ * Pasted markdown, formatted instead of landing as literal "#" and "**".
+ *
+ * Typing markdown already works through the input rules; pasting skipped them, so
+ * a checklist copied from a chat assistant arrived as a wall of "- [ ]". The text
+ * is converted to HTML and fed back through ProseMirror's own paste path, which
+ * already knows how to merge a slice into the paragraph under the caret.
+ *
+ * The converter is fetched on the first markdown paste, not with the editor. The
+ * default event is cancelled straight away so nothing lands twice; if the import
+ * fails the plain text goes in as before. pasteHTML re-enters this handler with
+ * an empty synthetic event, which falls straight through.
+ */
+function pasteMarkdown(view: EditorView, event: ClipboardEvent): boolean {
+  const data = event.clipboardData;
+  if (!data || data.files.length > 0) return false;
+  // Inside a code block, markdown is what the writer meant to keep.
+  if (view.state.selection.$from.parent.type.spec.code) return false;
+
+  const text = data.getData('text/plain');
+  if (
+    !shouldPasteAsMarkdown({
+      text,
+      html: data.getData('text/html'),
+      types: Array.from(data.types),
+    })
+  ) {
+    return false;
+  }
+
+  event.preventDefault();
+  import('@/lib/markdownToHtml')
+    .then(({ markdownToHtml }) => {
+      if (!view.isDestroyed) view.pasteHTML(markdownToHtml(text));
+    })
+    .catch(() => {
+      if (!view.isDestroyed) view.pasteText(text);
+    });
+  return true;
 }
 
 /**

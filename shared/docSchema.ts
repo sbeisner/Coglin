@@ -116,8 +116,24 @@ export const MediaFileNode = Node.create({
  * So one hash is an h2 and two are an h3. Three clamps to h3 rather than falling
  * through as literal "### " text: there is no h4 to give, and silently swallowing
  * the keystrokes is the very failure this extension exists to fix.
+ *
+ * Pasted HTML gets the same clamp at both ends: an h1 from Google Docs or a web
+ * page becomes an h2, and h4–h6 become h3, instead of all four falling through
+ * as plain paragraphs. h2 and h3 keep their level, because that is what this
+ * editor itself puts on the clipboard when a note is copied into another note.
  */
 export const ShiftedHeading = Heading.extend({
+  parseHTML() {
+    return [
+      { tag: 'h1', attrs: { level: 2 } },
+      { tag: 'h2', attrs: { level: 2 } },
+      { tag: 'h3', attrs: { level: 3 } },
+      { tag: 'h4', attrs: { level: 3 } },
+      { tag: 'h5', attrs: { level: 3 } },
+      { tag: 'h6', attrs: { level: 3 } },
+    ];
+  },
+
   addInputRules() {
     return [
       textblockTypeInputRule({
