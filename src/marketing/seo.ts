@@ -45,7 +45,7 @@ export const ORIGIN = 'https://coglin.lilithforge.com';
 export const PAGES: PageMeta[] = [
   {
     path: '/',
-    title: 'Coglin — run a whole FIRST Tech Challenge season in one place',
+    title: 'Coglin: run a whole FIRST Tech Challenge season in one place',
     description:
       'One place for a whole FIRST Tech Challenge season: build, programming and CAD boards, meeting notes and attendance, outreach, sponsors, award evidence and portfolio planning.',
     changefreq: 'weekly',
@@ -53,7 +53,7 @@ export const PAGES: PageMeta[] = [
   },
   {
     path: '/features',
-    title: 'Features — Coglin for FTC teams',
+    title: 'Features · Coglin for FTC teams',
     description:
       'Task boards per sub-team, meeting agendas and attendance, a decision log on every task, a tagged media library, and portfolio evidence captured as the season happens.',
     changefreq: 'weekly',
@@ -61,7 +61,7 @@ export const PAGES: PageMeta[] = [
   },
   {
     path: '/awards',
-    title: 'FTC award criteria, and where the evidence comes from — Coglin',
+    title: 'FTC award criteria, and where the evidence comes from · Coglin',
     description:
       'Inspire, Think, Connect, Reach, Sustain, Control, Innovate and Design: what the Competition Manual asks each team to document, and which part of Coglin keeps it.',
     changefreq: 'monthly',
@@ -69,7 +69,7 @@ export const PAGES: PageMeta[] = [
   },
   {
     path: '/pricing',
-    title: 'Pricing — pay what you think is fair — Coglin',
+    title: 'Pricing: pay what you think is fair · Coglin',
     description:
       'Coglin is still being built and you set the price. We recommend $12 per seat for the season. One payment, not a subscription, and nothing is gated behind it.',
     changefreq: 'monthly',
@@ -77,7 +77,7 @@ export const PAGES: PageMeta[] = [
   },
   {
     path: '/faq',
-    title: 'FAQ — Coglin for FTC teams',
+    title: 'FAQ · Coglin for FTC teams',
     description:
       'Is it official, how do accounts work for students under 13, what happens to your data after the season, and how a school pays by purchase order.',
     changefreq: 'monthly',
@@ -85,7 +85,7 @@ export const PAGES: PageMeta[] = [
   },
   {
     path: '/about',
-    title: 'About — Coglin, built by an FTC coach',
+    title: 'About · Coglin, built by an FTC coach',
     description:
       'Coglin comes from Lilith Forge and is written during a live season by a coach for the team he coaches. Unofficial, and permanently so.',
     changefreq: 'monthly',
@@ -93,7 +93,7 @@ export const PAGES: PageMeta[] = [
   },
   {
     path: '/privacy',
-    title: 'Privacy — what Coglin knows about your team — Coglin',
+    title: 'Privacy: what Coglin knows about your team · Coglin',
     description:
       'What Coglin stores about coaches and students, who processes it, and how to get it out or deleted. No student emails, no analytics, no ads.',
     changefreq: 'monthly',
@@ -101,7 +101,7 @@ export const PAGES: PageMeta[] = [
   },
   {
     path: '/terms',
-    title: 'Terms of service — Coglin',
+    title: 'Terms of service · Coglin',
     description:
       'The agreement in plain language: who can use Coglin, what a purchase buys, whose content it is, and what the alpha does and does not promise.',
     changefreq: 'monthly',
@@ -124,13 +124,13 @@ export const PAGES: PageMeta[] = [
 export const SHELL_PAGES: HeadMeta[] = [
   {
     path: '/login',
-    title: 'Sign in — Coglin',
+    title: 'Sign in · Coglin',
     description: 'Sign in to your team on Coglin.',
     noindex: true,
   },
   {
     path: '/signup',
-    title: 'Create your team — Coglin',
+    title: 'Create your team · Coglin',
     description: 'Start a new team on Coglin.',
     noindex: true,
   },

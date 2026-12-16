@@ -272,6 +272,21 @@ describe('live note rooms', () => {
         },
         { type: 'mediaImage', attrs: { mediaId: 'img-1', width: 400, height: 300, alt: 'arm' } },
         { type: 'mediaFile', attrs: { mediaId: 'file-1', filename: 'arm_v3.step', size: 2048 } },
+        {
+          type: 'table',
+          content: [
+            {
+              type: 'tableRow',
+              content: [
+                { type: 'tableHeader', attrs: { align: 'right' }, content: [paragraph('Qty')] },
+              ],
+            },
+            {
+              type: 'tableRow',
+              content: [{ type: 'tableCell', content: [paragraph('4')] }],
+            },
+          ],
+        },
       ],
     };
     const doc = await makeDoc(cookie, JSON.stringify(rich));
@@ -284,6 +299,9 @@ describe('live note rooms', () => {
       '"checked":true',
       '"mediaId":"img-1"',
       '"filename":"arm_v3.step"',
+      '"type":"tableHeader"',
+      '"align":"right"',
+      '"type":"tableCell"',
     ]) {
       expect(seeded).toContain(fragment);
     }
@@ -344,6 +362,40 @@ describe('live note rooms', () => {
     await runDurableObjectAlarm(stub);
     expect((await readDoc(cookie, doc.id)).rev).toBe(saved.rev);
     client.close();
+  });
+
+  it('credits every student who typed since the last save, not only the last', async () => {
+    const cookie = await signUpCoach(7115);
+    const ada = await inviteAndAccept(cookie, { role: 'student', handle: 'ada7115' });
+    const bo = await inviteAndAccept(cookie, { role: 'student', handle: 'bo7115' });
+    const { team_id: teamId } = await whoami(cookie);
+    const doc = await makeDoc(cookie, body('Start'));
+
+    const adaClient = await connect(ada.cookie, doc.id);
+    const boClient = await connect(bo.cookie, doc.id);
+    adaClient.setContent(body('Start', 'Ada'));
+    await until(() => boClient.text().length === 2);
+    boClient.setContent(body('Start', 'Ada', 'Bo'));
+    await until(() => adaClient.text().length === 3);
+
+    const stub = roomStub(teamId, doc.id);
+    await runInDurableObject(stub, async () => {});
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+
+    const { body: read } = await callJson<{
+      doc: { contributors: { handle: string }[] };
+    }>(`/api/notes/${doc.id}`, { cookie, env: LIVE });
+    expect(read.doc.contributors.map((c) => c.handle).sort()).toEqual(['ada7115', 'bo7115']);
+
+    // Cleared once saved: the room is not still holding names for the next save.
+    const pending = await runInDurableObject(stub, async (_room, state) =>
+      state.storage.sql
+        .exec<{ value: string }>("SELECT value FROM meta WHERE key = 'editors'")
+        .toArray()[0]?.value,
+    );
+    expect(pending).toBe('[]');
+    adaClient.close();
+    boClient.close();
   });
 
   it('survives eviction: the next connection gets the edits back from storage', async () => {

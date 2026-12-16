@@ -65,7 +65,7 @@ export default function Privacy() {
           Coglin is made by Lilith Forge, a small software studio, and runs at
           coglin.lilithforge.com. Anything in this policy is our responsibility,
           and the person who answers {CONTACT} is the person who wrote the
-          software. Coglin is not affiliated with <FirstMark /> — see the note in
+          software. Coglin is not affiliated with <FirstMark />; see the note in
           the footer.
         </P>
       </Section>
@@ -73,7 +73,7 @@ export default function Privacy() {
       <Section title="What we collect about adults">
         <P>
           A coach or mentor signs up with a display name, an email address and a
-          password. We store the name, the email and a hash of the password —
+          password. We store the name, the email and a hash of the password,
           never the password itself. That email is used to sign in, to answer you
           when you write to us, and for nothing else. There is no marketing list.
         </P>
@@ -98,7 +98,7 @@ export default function Privacy() {
           </Li>
           <Li>
             Invitation emails, when a coach sends one, go through our email
-            provider and the address is discarded — it is not written to our
+            provider and the address is discarded. It is not written to our
             database.
           </Li>
         </ul>
@@ -110,7 +110,7 @@ export default function Privacy() {
           attached to a student's roster entry until an adult on the team records,
           by name, that the signed <FirstMark /> consent and release form exists
           on paper. Remove that consent and the photo comes down in the same
-          action. When a member leaves the roster, their photo is deleted — a
+          action. When a member leaves the roster, their photo is deleted. A
           nightly job enforces it rather than trusting anyone to remember.
         </P>
         <P>
@@ -142,7 +142,7 @@ export default function Privacy() {
           remembers whether you prefer dark mode. That is the complete list.
         </P>
         <P>
-          There is no analytics of any kind — no Google Analytics, no session
+          There is no analytics of any kind: no Google Analytics, no session
           recording, no advertising pixels, nothing counting you. The emails we
           send contain no tracking images. The one bot-check on the site is
           Cloudflare Turnstile, and it loads only on the pricing page, only to
@@ -172,7 +172,7 @@ export default function Privacy() {
           </Li>
           <Li>
             <strong className="text-foreground font-medium">Resend</strong>{' '}
-            delivers the email we send — invitations and account notices. The
+            delivers the email we send: invitations and account notices. The
             recipient address passes through and is not kept by us.
           </Li>
           <Li>
@@ -191,8 +191,8 @@ export default function Privacy() {
           are deleted when the member leaves, as above.
         </P>
         <P>
-          Your team's season data is kept from season to season on purpose —
-          next September you will still have last year's outreach log and
+          Your team's season data is kept from season to season on purpose.
+          Next September you will still have last year's outreach log and
           portfolio work. That persistence is most of the reason the product
           exists, so we do not silently expire it. If you want it gone instead,
           the next section is for you.
@@ -202,7 +202,7 @@ export default function Privacy() {
       <Section title="Seeing, exporting and deleting your data">
         <P>
           Email {CONTACT} and a person will do it. There is no self-serve export
-          or delete button yet — that is a real gap, it is on the list, and until
+          or delete button yet. That is a real gap, it is on the list, and until
           it ships the honest description of the mechanism is "a person answering
           email." Export
           requests get your team's data in a machine-readable form; deletion
@@ -234,7 +234,7 @@ export default function Privacy() {
         <P>
           If we change what we collect or who processes it, this page changes
           first and the date at the top moves. For anything that expands what we
-          hold, coaches get an email before it takes effect — from the address
+          hold, coaches get an email before it takes effect, from the address
           above, with no tracking pixel in it.
         </P>
       </Section>

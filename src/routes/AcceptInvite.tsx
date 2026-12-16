@@ -111,7 +111,7 @@ export default function AcceptInvite() {
         </h1>
         <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
           Your coach set you up as <strong>{displayName}</strong>. Choose a
-          username and password — you'll use these with the team number to sign
+          username and password. You'll use these with the team number to sign
           in.
         </p>
       </div>
@@ -174,7 +174,7 @@ export default function AcceptInvite() {
 const MESSAGES: Record<string, string> = {
   handle_taken: 'Someone on your team already uses that username. Pick another.',
   invalid_handle:
-    'Usernames are 3–24 characters: letters, numbers, dots, dashes, underscores.',
+    'Usernames are 3 to 24 characters: letters, numbers, dots, dashes, underscores.',
   weak_password: `Passwords need at least ${MIN_PASSWORD} characters.`,
   invalid_invite: 'This invite link is no longer valid. Ask your coach for a new one.',
 };

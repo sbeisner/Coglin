@@ -585,6 +585,55 @@
       margin-block: 0;
     }
 
+    /* Tables. The editor's TableView wraps every table in div.tableWrapper, and
+       that wrapper is what scrolls: a twelve-column parts list on a phone stays
+       inside its own frame instead of dragging the whole page sideways. Columns
+       size to their text (the table is not resizable, see shared/docSchema.ts),
+       with a floor so an empty new column is still something to tap into. */
+    .tableWrapper {
+      overflow-x: auto;
+      margin-block: 0.75rem;
+    }
+
+    :where(table) {
+      border-collapse: collapse;
+      table-layout: auto;
+      min-width: 50%;
+      margin: 0;
+    }
+
+    /* text-align: start because a browser centres th by default. The alignment a
+       markdown separator row declared is an inline style on the cell, so it
+       still wins over this. */
+    :where(th, td) {
+      @apply border-border;
+      position: relative;
+      border-width: 1px;
+      min-width: 4rem;
+      padding: 0.375rem 0.625rem;
+      vertical-align: top;
+      text-align: start;
+    }
+
+    :where(th) {
+      @apply bg-muted;
+      font-weight: 600;
+    }
+
+    :where(th > p, td > p) {
+      margin-block: 0;
+    }
+
+    /* A drag across cells selects cells, not text, and the browser has no native
+       highlight for that, so without this the selection is invisible. */
+    :where(.selectedCell)::after {
+      @apply bg-primary/15;
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
     /* A teammate's caret on a live page (COG-051). The extension sets the colour
        inline per person; this only shapes it. The caret takes no width, so text
        does not shuffle sideways as somebody else's cursor moves through it, and

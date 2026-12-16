@@ -856,6 +856,19 @@ export interface NoteDoc {
    * true, `content` is only the first paint and may trail the room by seconds.
    */
   live?: boolean;
+  /**
+   * The students who have written in this document, in the order they started.
+   * Only on GET /api/notes/:id, not on a save response.
+   */
+  contributors?: NoteContributor[];
+}
+
+/** A student named under a document's title (migrations/0015). */
+export interface NoteContributor {
+  member_id: string;
+  /** The student's login handle, which is what the page shows. */
+  handle: string | null;
+  display_name: string;
 }
 
 /**

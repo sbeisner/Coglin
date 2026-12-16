@@ -21,6 +21,7 @@ import type { Extensions } from '@tiptap/core';
 import { Heading } from '@tiptap/extension-heading';
 import Image from '@tiptap/extension-image';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
+import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import StarterKit from '@tiptap/starter-kit';
 
 /**
@@ -116,8 +117,24 @@ export const MediaFileNode = Node.create({
  * So one hash is an h2 and two are an h3. Three clamps to h3 rather than falling
  * through as literal "### " text: there is no h4 to give, and silently swallowing
  * the keystrokes is the very failure this extension exists to fix.
+ *
+ * Pasted HTML gets the same clamp at both ends: an h1 from Google Docs or a web
+ * page becomes an h2, and h4–h6 become h3, instead of all four falling through
+ * as plain paragraphs. h2 and h3 keep their level, because that is what this
+ * editor itself puts on the clipboard when a note is copied into another note.
  */
 export const ShiftedHeading = Heading.extend({
+  parseHTML() {
+    return [
+      { tag: 'h1', attrs: { level: 2 } },
+      { tag: 'h2', attrs: { level: 2 } },
+      { tag: 'h3', attrs: { level: 3 } },
+      { tag: 'h4', attrs: { level: 3 } },
+      { tag: 'h5', attrs: { level: 3 } },
+      { tag: 'h6', attrs: { level: 3 } },
+    ];
+  },
+
   addInputRules() {
     return [
       textblockTypeInputRule({
@@ -132,6 +149,27 @@ export const ShiftedHeading = Heading.extend({
 }).configure({
   levels: [2, 3],
 });
+
+/**
+ * Tables, as GFM has them: a header row, body rows, and a per-column alignment.
+ *
+ * Not resizable. Dragging a column edge is a mouse gesture that a Chromebook
+ * trackpad fumbles and a phone cannot do at all, and the pixel widths it stores
+ * would mean nothing on the next person's screen size. Columns size to their
+ * text, and a wide table scrolls inside its own frame (see .note-prose in
+ * index.css) rather than pushing the page sideways.
+ *
+ * Merged cells are possible in the schema because prosemirror-tables needs
+ * colspan/rowspan to exist, but nothing in the UI offers them, and markdown has
+ * no way to write one. worker/lib/notes.ts bounds both, since a forged colspan
+ * of a million is a million-column TableMap in every reader's browser.
+ */
+export const TABLE_EXTENSIONS: Extensions = [
+  Table.configure({ resizable: false }),
+  TableRow,
+  TableHeader,
+  TableCell,
+];
 
 /**
  * Every extension that contributes to the schema, minus node views.
@@ -163,6 +201,7 @@ export function docSchemaExtensions({
     TaskItem.configure({
       nested: true,
     }),
+    ...TABLE_EXTENSIONS,
   ];
 }
 

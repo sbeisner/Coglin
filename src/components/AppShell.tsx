@@ -73,7 +73,7 @@ export function AppShell() {
    * name is already computed one line up.
    */
   useEffect(() => {
-    document.title = current ? `${current.label} — Coglin` : 'Coglin';
+    document.title = current ? `${current.label} · Coglin` : 'Coglin';
   }, [current]);
 
   return (

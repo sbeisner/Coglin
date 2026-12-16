@@ -596,6 +596,74 @@ describe('permissions', () => {
   });
 });
 
+describe('contributors', () => {
+  interface Contributor {
+    member_id: string;
+    handle: string | null;
+    display_name: string;
+  }
+  const contributorsOf = async (cookie: string, docId: string) =>
+    (await callJson<{ doc: Doc & { contributors: Contributor[] } }>(`/api/notes/${docId}`, {
+      cookie,
+    })).body.doc.contributors;
+
+  it('names every student who wrote, in the order they started, once each', async () => {
+    const coach = await signUpCoach(6170);
+    const ada = await inviteAndAccept(coach, {
+      role: 'student',
+      handle: 'ada6170',
+      displayName: 'Ada Lovelace',
+    });
+    const bo = await inviteAndAccept(coach, { role: 'student', handle: 'bo6170' });
+    const doc = await makeDoc(coach, { title: 'Shared' });
+
+    expect(await contributorsOf(coach, doc.id)).toEqual([]);
+
+    let rev = (await putContent(ada.cookie, doc.id, body('one'))).body.doc.rev;
+    rev = (await putContent(bo.cookie, doc.id, body('two'), rev)).body.doc.rev;
+    await putContent(ada.cookie, doc.id, body('three'), rev);
+
+    const list = await contributorsOf(coach, doc.id);
+    expect(list.map((c) => c.handle)).toEqual(['ada6170', 'bo6170']);
+    expect(list[0].display_name).toBe('Ada Lovelace');
+  });
+
+  it('leaves out coaches and mentors, and anyone who only renamed the page', async () => {
+    const coach = await signUpCoach(6171);
+    const mentor = await inviteAndAccept(coach, { role: 'mentor', handle: 'mo6171' });
+    const renamer = await inviteAndAccept(coach, { role: 'student', handle: 're6171' });
+    const doc = await makeDoc(coach, { title: 'Adults only' });
+
+    const rev = (await putContent(coach, doc.id, body('coach'))).body.doc.rev;
+    await putContent(mentor.cookie, doc.id, body('mentor'), rev);
+    await callJson(`/api/notes/${doc.id}`, {
+      method: 'PATCH',
+      cookie: renamer.cookie,
+      body: JSON.stringify({ title: 'Renamed' }),
+    });
+
+    expect(await contributorsOf(coach, doc.id)).toEqual([]);
+  });
+
+  it('credits nobody for a save that conflicted or changed nothing', async () => {
+    const coach = await signUpCoach(6172);
+    const ada = await inviteAndAccept(coach, { role: 'student', handle: 'ada6172' });
+    const bo = await inviteAndAccept(coach, { role: 'student', handle: 'bo6172' });
+    const doc = await makeDoc(coach, { title: 'Contested' });
+    const first = await putContent(coach, doc.id, body('start'));
+
+    // Bo saves against a rev that has moved on.
+    await putContent(ada.cookie, doc.id, body('ada'), first.body.doc.rev);
+    const stale = await putContent(bo.cookie, doc.id, body('bo'), first.body.doc.rev);
+    expect(stale.status).toBe(409);
+    // And then autosaves exactly what is already there.
+    const same = await putContent(bo.cookie, doc.id, body('ada'));
+    expect(same.body.unchanged).toBe(true);
+
+    expect((await contributorsOf(coach, doc.id)).map((c) => c.handle)).toEqual(['ada6172']);
+  });
+});
+
 describe('tenancy isolation', () => {
   it("never lets one team read, write or reparent another team's documents", async () => {
     const alpha = await signUpCoach(6160);

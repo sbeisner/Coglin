@@ -130,6 +130,46 @@ describe('toMarkdown', () => {
     );
     expect(out).toContain('(file: arm_bracket.step)');
   });
+
+  it('writes a table as GFM, with its alignment and escaped pipes', () => {
+    const cell = (type: string, value: string, align: string | null = null) => ({
+      type,
+      attrs: { align },
+      content: value ? [para(value)] : [{ type: 'paragraph' }],
+    });
+    const out = toMarkdown(
+      doc(
+        para('Parts'),
+        {
+          type: 'table',
+          content: [
+            {
+              type: 'tableRow',
+              content: [cell('tableHeader', 'Part'), cell('tableHeader', 'Qty', 'right')],
+            },
+            {
+              type: 'tableRow',
+              content: [cell('tableCell', 'M3 | M4 bolt'), cell('tableCell', '4', 'right')],
+            },
+            { type: 'tableRow', content: [cell('tableCell', 'Spacer'), cell('tableCell', '')] },
+          ],
+        },
+        para('After'),
+      ),
+    );
+    expect(out).toBe(
+      [
+        'Parts',
+        '',
+        '| Part | Qty |',
+        '| --- | ---: |',
+        '| M3 \\| M4 bolt | 4 |',
+        '| Spacer |  |',
+        '',
+        'After',
+      ].join('\n'),
+    );
+  });
 });
 
 const summary = (

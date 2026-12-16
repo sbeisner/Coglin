@@ -200,7 +200,7 @@ export const CAPABILITIES: Capability[] = [
     docs: 'manual',
     inMatrix: true,
     detail:
-      'Income and expense lines with receipts attached — photos or PDFs — plus part order requests any student can file and an approver signs off. Money that expires is tracked apart from money that carries over, so Coglin can tell you in April that $340 of district allocation disappears in six weeks. Sustain asks for documentation showing progress against your plan, not only the plan. This is that documentation.',
+      'Income and expense lines with receipts attached (photos or PDFs), plus part order requests any student can file and an approver signs off. Money that expires is tracked apart from money that carries over, so Coglin can tell you in April that $340 of district allocation disappears in six weeks. Sustain asks for documentation showing progress against your plan as well as the plan itself, and this ledger is that documentation.',
     awards: ['sustain'],
   },
   {
@@ -211,7 +211,7 @@ export const CAPABILITIES: Capability[] = [
     pm: 'no',
     docs: 'manual',
     detail:
-      'A campaign with a goal and tiers, the pitch your students write themselves, and a pipeline of local businesses from "worth asking" to "said yes". A sponsor who commits lands next to the ledger their payments book into, so promised and received are never the same number. Thank-you status included, because that is the part teams forget. Coglin tracks the money — it does not collect it.',
+      'A campaign with a goal and tiers, the pitch your students write themselves, and a pipeline of local businesses from "worth asking" to "said yes". A sponsor who commits lands next to the ledger their payments book into, so promised and received are never the same number. Thank-you status included, because that is the part teams forget. Coglin tracks the money and does not collect it.',
     awards: ['sustain'],
   },
   {
@@ -222,7 +222,7 @@ export const CAPABILITIES: Capability[] = [
     pm: 'no',
     docs: 'manual',
     detail:
-      'An opt-in list of the adults who should hear from you — imported from the sponsors who gave you an address — and the season updates your students write for them. Coglin does not send the mail: you copy the text and the addresses out and send from your own account, then record that you did. Nothing here ever claims an update went out when it did not.',
+      'An opt-in list of the adults who should hear from you, imported from the sponsors who gave you an address, and the season updates your students write for them. Coglin does not send the mail: you copy the text and the addresses out and send from your own account, then record that you did. Nothing here ever claims an update went out when it did not.',
     awards: ['sustain', 'connect'],
   },
   {
