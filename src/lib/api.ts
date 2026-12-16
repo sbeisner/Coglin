@@ -51,6 +51,8 @@ import type {
   Meeting,
   NoteDoc,
   NoteDocSummary,
+  NoteAuthor,
+  NoteSearchResult,
   OpenActionItem,
   MeetingKind,
   MeetingSeries,
@@ -470,6 +472,22 @@ export function deleteSeries(id: string): Promise<{ ok: true; deleted: number }>
  *
  * Bodies are not included. Forty titles do not need forty documents of prose.
  */
+/**
+ * Search this season's pages by text and, for a coach or mentor, by author.
+ * `authors` is empty for anyone else, and sending `author` as a student is a 403.
+ */
+export function searchDocs(input: { q?: string; author?: string }): Promise<{
+  results: NoteSearchResult[];
+  authors: NoteAuthor[];
+  truncated: boolean;
+}> {
+  const params = new URLSearchParams();
+  if (input.q) params.set('q', input.q);
+  if (input.author) params.set('author', input.author);
+  const query = params.toString();
+  return get(`/api/notes/search${query ? `?${query}` : ''}`);
+}
+
 export function listDocs(): Promise<{
   docs: NoteDocSummary[];
   flagged: string[];
