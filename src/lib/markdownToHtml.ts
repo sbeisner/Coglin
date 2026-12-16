@@ -15,7 +15,8 @@ import { Marked, type Tokens } from 'marked';
  *  - Images become links. A note image is an uploaded media id; a hotlinked URL
  *    would render as an empty frame.
  *  - Raw HTML in the markdown shows as text. It was text in the source.
- *  - Tables become one line per row: there is no table node to land in.
+ *  - Tables keep their column alignment as an inline text-align, which is the
+ *    one form the table cell's `align` attribute reads back.
  */
 
 let inTaskList = false;
@@ -77,11 +78,18 @@ const marked = new Marked({
     },
 
     table(token: Tokens.Table) {
-      const row = (cells: Tokens.TableCell[]) =>
-        cells.map((cell) => this.parser.parseInline(cell.tokens)).join(' · ');
-      const header = `<p><strong>${row(token.header)}</strong></p>`;
-      const rows = token.rows.map((cells) => `<p>${row(cells)}</p>`).join('');
-      return `${header}${rows}\n`;
+      const cell = (tag: 'th' | 'td', c: Tokens.TableCell) => {
+        const style = c.align ? ` style="text-align: ${c.align}"` : '';
+        // Wrapped in a paragraph because a cell's content is `block+`: bare
+        // inline text would still parse, but this keeps a bold or a link inside
+        // the cell instead of letting ProseMirror's fixer guess.
+        return `<${tag}${style}><p>${this.parser.parseInline(c.tokens)}</p></${tag}>`;
+      };
+      const header = `<tr>${token.header.map((c) => cell('th', c)).join('')}</tr>`;
+      const rows = token.rows
+        .map((cells) => `<tr>${cells.map((c) => cell('td', c)).join('')}</tr>`)
+        .join('');
+      return `<table><tbody>${header}${rows}</tbody></table>\n`;
     },
   },
 });

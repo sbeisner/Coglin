@@ -14,9 +14,10 @@ import { Button } from '@/components/ui/button';
 import { AgendaPanel } from '@/components/meetings/AgendaPanel';
 import { DocTree } from '@/components/notes/DocTree';
 import { LiveIndicator } from '@/components/notes/LiveIndicator';
+import { NoteContributors } from '@/components/notes/NoteContributors';
 import { SaveIndicator } from '@/components/notes/SaveIndicator';
 import { cn } from '@/lib/utils';
-import type { NoteDocSummary } from '@/types';
+import type { NoteContributor, NoteDocSummary } from '@/types';
 
 /**
  * Notes: a tree of documents, some belonging to a meeting and some standing on
@@ -262,6 +263,24 @@ function DocPane({
   const [projecting, setProjecting] = useState(false);
   const [agendaKey, setAgendaKey] = useState(0);
   const meetingId = doc.data?.meeting_id ?? null;
+
+  /**
+   * The byline under the title: the server's list, plus this student the moment
+   * they type, without waiting for a save and a refetch. Teammates typing on a
+   * live page appear on the next visit, once the room has saved their edits.
+   */
+  const [wroteHere, setWroteHere] = useState(false);
+  useEffect(() => setWroteHere(false), [docId]);
+  const contributors = useMemo<NoteContributor[]>(() => {
+    const list = doc.data?.contributors ?? [];
+    if (!wroteHere || member.role !== 'student') return list;
+    if (list.some((c) => c.member_id === member.id)) return list;
+    return [
+      ...list,
+      { member_id: member.id, handle: member.handle, display_name: member.display_name },
+    ];
+  }, [doc.data?.contributors, wroteHere, member]);
+  const onLocalEdit = useCallback(() => setWroteHere(true), []);
 
   /**
    * The meeting's agenda, fetched only once the projector is on.
@@ -524,6 +543,8 @@ function DocPane({
         </div>
       </div>
 
+      <NoteContributors contributors={contributors} />
+
       {isLive ? (
         <LiveIndicator status={live.status} peers={live.peers} />
       ) : (
@@ -585,6 +606,7 @@ function DocPane({
           editable={canEdit && (!isLive || (live.ready && live.status !== 'unavailable'))}
           allowFiles
           onChange={onChange}
+          onLocalEdit={onLocalEdit}
           onReady={(instance) => {
             editorApi.current = instance;
           }}

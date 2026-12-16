@@ -52,6 +52,10 @@ export const DOC_NODE_TYPES = [
   'horizontalRule',
   'mediaImage',
   'mediaFile',
+  'table',
+  'tableRow',
+  'tableHeader',
+  'tableCell',
 ] as const;
 export type DocNodeType = (typeof DOC_NODE_TYPES)[number];
 
@@ -88,7 +92,48 @@ export type ContentError =
 const MAX_ATTR_STRING = 120;
 const MAX_ATTR_ID = 64;
 
+/**
+ * The widest span a cell may claim. The UI never merges cells, and markdown
+ * cannot express a merge, so anything above 1 came from a paste of an HTML
+ * table. The cap is about the reader, not the writer: prosemirror-tables builds
+ * a grid as wide as the widest row's summed colspans, so one forged
+ * `colspan: 1e7` freezes every browser that opens the page.
+ */
+export const MAX_CELL_SPAN = 50;
+const CELL_ALIGNS: ReadonlySet<unknown> = new Set([null, 'left', 'center', 'right']);
+
+function validCellAttrs(attrs: Record<string, unknown>): boolean {
+  const { colspan, rowspan, colwidth, align } = attrs;
+  for (const span of [colspan, rowspan]) {
+    if (span === undefined) continue;
+    if (
+      typeof span !== 'number' ||
+      !Number.isInteger(span) ||
+      span < 1 ||
+      span > MAX_CELL_SPAN
+    ) {
+      return false;
+    }
+  }
+  if (colwidth !== undefined && colwidth !== null) {
+    if (!Array.isArray(colwidth) || colwidth.length > MAX_CELL_SPAN) return false;
+    for (const width of colwidth) {
+      if (typeof width !== 'number' || !Number.isFinite(width) || width < 0) {
+        return false;
+      }
+    }
+  }
+  if (align !== undefined && !CELL_ALIGNS.has(align)) return false;
+  return true;
+}
+
 function validAttrs(node: JsonNode): boolean {
+  if (node.type === 'tableCell' || node.type === 'tableHeader') {
+    const attrs = node.attrs;
+    if (attrs === undefined) return true;
+    if (typeof attrs !== 'object' || attrs === null) return false;
+    return validCellAttrs(attrs);
+  }
   if (node.type !== 'mediaFile') return true;
   const attrs = node.attrs;
   if (attrs === undefined) return true;

@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { EditorContent, useEditor } from '@tiptap/react';
-import Collaboration from '@tiptap/extension-collaboration';
+import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
+import Collaboration, { isChangeOrigin } from '@tiptap/extension-collaboration';
 import CollaborationCaret from '@tiptap/extension-collaboration-caret';
 import { Placeholder } from '@tiptap/extensions';
-import { ImagePlus, Paperclip } from 'lucide-react';
+import { ImagePlus, Paperclip, Table } from 'lucide-react';
 import type { EditorView } from '@tiptap/pm/view';
 import type YProvider from 'y-partyserver/provider';
 import type * as Y from 'yjs';
 import { MediaFile } from '@/components/notes/MediaFile';
 import { MediaImage } from '@/components/notes/MediaImage';
+import { TableMenu } from '@/components/notes/TableMenu';
 import { useDocImages } from '@/components/notes/useDocImages';
 import { shouldPasteAsMarkdown } from '@/lib/markdownPaste';
+import { MarkdownTableInput } from '@/lib/markdownTable';
 import { FILE_ACCEPT } from '@/lib/upload';
 import { Button } from '@/components/ui/button';
 import { docSchemaExtensions } from '../../../shared/docSchema';
@@ -28,7 +30,8 @@ import { docSchemaExtensions } from '../../../shared/docSchema';
  *
  * The markdown the user asked for is StarterKit's input rules, not a parser:
  * typing "- " becomes a real bullet, "# " a heading, "1. " an auto-continuing
- * numbered list, and Tab/Shift-Tab nest via ListItem's own shortcuts. Storage
+ * numbered list, and Tab/Shift-Tab nest via ListItem's own shortcuts. A table is
+ * a header line, a "|---|---|" line and Enter (lib/markdownTable.ts). Storage
  * stays ProseMirror JSON — see migrations/0006 on why not markdown and why not
  * HTML.
  *
@@ -43,6 +46,7 @@ export function DocEditor({
   initialContent,
   editable,
   onChange,
+  onLocalEdit,
   onReady,
   allowFiles = false,
   placeholder = 'Start typing…',
@@ -57,6 +61,11 @@ export function DocEditor({
    * school Chromebook is measurable; the queue calls this once per save.
    */
   onChange: (getJSON: () => string, immediate?: boolean) => void;
+  /**
+   * This person changed the document, as opposed to a teammate's edit arriving
+   * through the room, which also fires onChange on a live page.
+   */
+  onLocalEdit?: () => void;
   onReady?: (editor: { setContent: (content: string) => void }) => void;
   /**
    * The empty-document prompt. A parameter because this editor now serves two
@@ -103,6 +112,7 @@ export function DocEditor({
         Placeholder.configure({
           placeholder,
         }),
+        MarkdownTableInput,
         ...(live
           ? [
               Collaboration.configure({ document: live.doc }),
@@ -121,8 +131,9 @@ export function DocEditor({
         },
         handlePaste: pasteMarkdown,
       },
-      onUpdate: ({ editor: instance }) => {
+      onUpdate: ({ editor: instance, transaction }) => {
         onChange(() => JSON.stringify(instance.getJSON()));
+        if (!isChangeOrigin(transaction)) onLocalEdit?.();
       },
     },
     // Keyed on the document so switching pages builds a fresh instance rather
@@ -133,6 +144,12 @@ export function DocEditor({
   );
 
   const { insertImages, insertFiles } = useDocImages(editor);
+  // The editor does not re-render on every transaction, so this is what keeps
+  // the "Add a table" button's disabled state in step with the caret.
+  const inTable = useEditorState({
+    editor,
+    selector: ({ editor: e }) => e?.isActive('table') ?? false,
+  });
   const photoInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -169,6 +186,7 @@ export function DocEditor({
   return (
     <div>
       <EditorContent editor={editor} />
+      {editable && <TableMenu editor={editor} />}
 
       {editable && (
         <div className="mt-2 flex flex-wrap items-center gap-1">
@@ -196,6 +214,26 @@ export function DocEditor({
           >
             <ImagePlus className="size-4" aria-hidden />
             Add a photo
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11 md:min-h-9"
+            // Typing "| a | b |" then "|---|---|" makes one too, but nobody
+            // discovers that, and a table inside a table is not on offer.
+            disabled={inTable}
+            onClick={() =>
+              editor
+                .chain()
+                .focus()
+                .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+                .run()
+            }
+          >
+            <Table className="size-4" aria-hidden />
+            Add a table
           </Button>
 
           {allowFiles && (

@@ -108,9 +108,51 @@ function block(node: DocNode, depth: number): string {
         typeof node.attrs?.filename === 'string' ? node.attrs.filename : '';
       return filename ? `(file: ${filename})` : '(file)';
     }
+    case 'table':
+      return table(node);
     default:
       return inline(node);
   }
+}
+
+/**
+ * A table as GFM, so a copied note pastes into Discord or GitHub as a table.
+ *
+ * A cell holds blocks, but a markdown cell is one line, so the blocks are joined
+ * with a space and a hard break becomes a space too. A literal pipe in the text
+ * is escaped or it would split the cell. The first row is the header row
+ * whatever its cells are, because GFM has no table without one.
+ */
+function table(node: DocNode): string {
+  const rows = (node.content ?? []).map((row) =>
+    (row.content ?? []).map((cell) => ({
+      text: (cell.content ?? [])
+        .map((child) => inline(child))
+        .join(' ')
+        .replace(/\s*\n\s*/g, ' ')
+        .replace(/\|/g, '\\|')
+        .trim(),
+      align: cell.attrs?.align,
+    })),
+  );
+  if (rows.length === 0) return '';
+  const width = Math.max(...rows.map((row) => row.length));
+  if (width === 0) return '';
+
+  const line = (cells: string[]) => `| ${cells.join(' | ')} |`;
+  const pad = (row: { text: string }[]) =>
+    Array.from({ length: width }, (_, i) => row[i]?.text ?? '');
+  const separator = Array.from({ length: width }, (_, i) => {
+    const align = rows[0][i]?.align;
+    if (align === 'center') return ':---:';
+    if (align === 'right') return '---:';
+    if (align === 'left') return ':---';
+    return '---';
+  });
+
+  // Blank lines around it: some renderers will not start a table mid-paragraph.
+  const lines = [line(pad(rows[0])), line(separator), ...rows.slice(1).map((r) => line(pad(r)))];
+  return `\n${lines.join('\n')}\n`;
 }
 
 /** The document as markdown, for pasting somewhere a person will read it. */

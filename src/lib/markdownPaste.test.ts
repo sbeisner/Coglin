@@ -129,10 +129,12 @@ describe('markdownToHtml', () => {
     expect(markdownToHtml('![local](./r.png)')).not.toContain('<img');
   });
 
-  it('flattens tables to one line per row', () => {
-    const html = markdownToHtml('| Part | Qty |\n|---|---|\n| Bolt | 4 |');
-    expect(html).toContain('<p><strong>Part · Qty</strong></p>');
-    expect(html).toContain('<p>Bolt · 4</p>');
-    expect(html).not.toContain('<table');
+  it('turns a table into a real table, header row and alignment included', () => {
+    const html = markdownToHtml('| Part | Qty |\n|---|--:|\n| **Bolt** | 4 |');
+    expect(html).toContain('<table>');
+    expect(html).toContain('<th><p>Part</p></th>');
+    expect(html).toContain('<th style="text-align: right"><p>Qty</p></th>');
+    expect(html).toContain('<td><p><strong>Bolt</strong></p></td>');
+    expect(html).toContain('<td style="text-align: right"><p>4</p></td>');
   });
 });

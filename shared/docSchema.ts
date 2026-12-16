@@ -21,6 +21,7 @@ import type { Extensions } from '@tiptap/core';
 import { Heading } from '@tiptap/extension-heading';
 import Image from '@tiptap/extension-image';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
+import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import StarterKit from '@tiptap/starter-kit';
 
 /**
@@ -150,6 +151,27 @@ export const ShiftedHeading = Heading.extend({
 });
 
 /**
+ * Tables, as GFM has them: a header row, body rows, and a per-column alignment.
+ *
+ * Not resizable. Dragging a column edge is a mouse gesture that a Chromebook
+ * trackpad fumbles and a phone cannot do at all, and the pixel widths it stores
+ * would mean nothing on the next person's screen size. Columns size to their
+ * text, and a wide table scrolls inside its own frame (see .note-prose in
+ * index.css) rather than pushing the page sideways.
+ *
+ * Merged cells are possible in the schema because prosemirror-tables needs
+ * colspan/rowspan to exist, but nothing in the UI offers them, and markdown has
+ * no way to write one. worker/lib/notes.ts bounds both, since a forged colspan
+ * of a million is a million-column TableMap in every reader's browser.
+ */
+export const TABLE_EXTENSIONS: Extensions = [
+  Table.configure({ resizable: false }),
+  TableRow,
+  TableHeader,
+  TableCell,
+];
+
+/**
  * Every extension that contributes to the schema, minus node views.
  *
  * `live` turns off StarterKit's undo history. Collaboration brings its own undo,
@@ -179,6 +201,7 @@ export function docSchemaExtensions({
     TaskItem.configure({
       nested: true,
     }),
+    ...TABLE_EXTENSIONS,
   ];
 }
 

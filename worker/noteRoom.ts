@@ -34,6 +34,7 @@ import { YServer } from 'y-partyserver';
 import * as Y from 'yjs';
 import { docSchema } from '../shared/docSchema';
 import { nowSeconds } from './lib/crypto';
+import { recordContributors } from './lib/noteContributors';
 import { parseContent } from './lib/notes';
 
 /** The Yjs field TipTap's Collaboration extension binds to by default. */
@@ -208,8 +209,35 @@ export class NoteRoom extends YServer<Cloudflare.Env> {
       update.slice().buffer,
     );
     const state = connState(origin);
-    if (state) this.setMeta('last_editor', state.memberId);
+    if (state) {
+      this.setMeta('last_editor', state.memberId);
+      this.noteEditor(state.memberId);
+    }
     if (origin !== ROOM_ORIGIN) void this.scheduleSave();
+  }
+
+  /**
+   * Everybody whose edits reached the room since the last save to D1, for
+   * note_doc_contributors. In meta rather than memory so a room that hibernates
+   * between the keystroke and the alarm still credits the writer.
+   */
+  private pendingEditors(): string[] {
+    try {
+      const parsed: unknown = JSON.parse(this.meta('editors') ?? '[]');
+      return Array.isArray(parsed)
+        ? parsed.filter((id): id is string => typeof id === 'string')
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private noteEditor(memberId: string): void {
+    if (!memberId) return;
+    const editors = this.pendingEditors();
+    if (editors.includes(memberId)) return;
+    editors.push(memberId);
+    this.setMeta('editors', JSON.stringify(editors));
   }
 
   private async scheduleSave(): Promise<void> {
@@ -246,26 +274,35 @@ export class NoteRoom extends YServer<Cloudflare.Env> {
     }
 
     const { teamId, docId } = this.ids;
-    const row = await this.env.DB.prepare(
-      `UPDATE note_docs
-          SET content = ?, content_text = ?, rev = rev + 1,
-              updated_by = COALESCE(?, updated_by), updated_at = ?
-        WHERE id = ? AND team_id = ? AND deleted_at IS NULL
-        RETURNING rev`,
-    )
-      .bind(
+    const now = nowSeconds();
+    // Snapshotted before the await: a keystroke that lands while D1 is writing
+    // adds its author to meta, and only the names that went out with this save
+    // may be cleared after it.
+    const editors = this.pendingEditors();
+    const [update] = await this.env.DB.batch<{ rev: number }>([
+      this.env.DB.prepare(
+        `UPDATE note_docs
+            SET content = ?, content_text = ?, rev = rev + 1,
+                updated_by = COALESCE(?, updated_by), updated_at = ?
+          WHERE id = ? AND team_id = ? AND deleted_at IS NULL
+          RETURNING rev`,
+      ).bind(
         content,
         parsed.text,
         this.meta('last_editor'),
-        nowSeconds(),
+        now,
         docId,
         teamId,
-      )
-      .first<{ rev: number }>();
+      ),
+      ...recordContributors(this.env.DB, teamId, docId, editors, now),
+    ]);
+    const row = update.results[0];
     // A deleted page is not resurrected by a straggling alarm. Its room keeps the
     // edits, and a restore picks them up on the next save.
     if (!row) return;
 
+    const remaining = this.pendingEditors().filter((id) => !editors.includes(id));
+    this.setMeta('editors', JSON.stringify(remaining));
     this.setMeta('saved_rev', String(row.rev));
     this.setMeta('saved_content', content);
     this.compact();

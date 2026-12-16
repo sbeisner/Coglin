@@ -53,6 +53,7 @@ import {
   liveNotesEnabled,
   parseContent,
 } from '../lib/notes';
+import { recordContributors, studentContributors } from '../lib/noteContributors';
 import {
   auth as authOf,
   denyRole,
@@ -229,10 +230,17 @@ docs.get('/:docId', requireMember, async (c) => {
     .bind(c.req.param('docId'), teamId)
     .first();
   if (!row) return c.json({ error: 'not_found' }, 404);
+  const docId = c.req.param('docId');
   // `live` tells the editor which write path to use. When it is true, `content`
   // may trail the room by a few seconds and is only for the first paint.
+  // `contributors` is the students named under the title, and on a live page it
+  // trails the room by the same few seconds.
   return c.json({
-    doc: { ...row, live: liveNotesEnabled(c.env.LIVE_NOTES_TEAMS, teamId) },
+    doc: {
+      ...row,
+      live: liveNotesEnabled(c.env.LIVE_NOTES_TEAMS, teamId),
+      contributors: await studentContributors(c.env.DB, teamId, docId),
+    },
   });
 });
 
@@ -504,6 +512,13 @@ docs.put(
       if (!server) return c.json({ error: 'not_found' }, 404);
       return c.json({ error: 'stale_content', doc: server }, 409);
     }
+
+    // After the UPDATE rather than batched with it: the write is conditional on
+    // rev, and crediting somebody for a save that 409'd would be wrong. A failure
+    // here loses one byline row, never the content.
+    await c.env.DB.batch(
+      recordContributors(c.env.DB, teamId, docId, [member.id], now),
+    );
 
     const row = await c.env.DB.prepare(
       `SELECT ${DOC_FULL} FROM note_docs WHERE id = ? AND team_id = ?`,

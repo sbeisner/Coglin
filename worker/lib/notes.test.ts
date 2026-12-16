@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_CELL_SPAN,
   MAX_CONTENT_BYTES,
   MAX_NODES,
   emptyDoc,
@@ -169,5 +170,57 @@ describe('attachment nodes', () => {
       doc({ type: 'heading', attrs: { level: 2, anything: 'x'.repeat(500) } }),
     );
     expect('error' in out).toBe(false);
+  });
+});
+
+describe('table nodes', () => {
+  const cell = (type: string, text: string, attrs: Record<string, unknown> = {}) => ({
+    type,
+    attrs: { colspan: 1, rowspan: 1, colwidth: null, align: null, ...attrs },
+    content: [para(text)],
+  });
+  const table = (...rows: unknown[][]) => ({
+    type: 'table',
+    content: rows.map((cells) => ({ type: 'tableRow', content: cells })),
+  });
+
+  it('accepts a table and puts every cell into the text projection', () => {
+    const out = parseContent(
+      doc(
+        table(
+          [cell('tableHeader', 'Part'), cell('tableHeader', 'Qty', { align: 'right' })],
+          [cell('tableCell', 'Bolt'), cell('tableCell', '4', { align: 'right' })],
+        ),
+      ),
+    );
+    expect('error' in out).toBe(false);
+    if (!('error' in out)) expect(out.text).toBe('Part Qty Bolt 4');
+  });
+
+  it('refuses a span wide enough to freeze the browser that opens it', () => {
+    for (const attrs of [
+      { colspan: 1e7 },
+      { rowspan: MAX_CELL_SPAN + 1 },
+      { colspan: 0 },
+      { colspan: 1.5 },
+      { colspan: '2' },
+    ]) {
+      const out = parseContent(doc(table([cell('tableCell', 'x', attrs)])));
+      expect(out, JSON.stringify(attrs)).toEqual({ error: 'invalid_content' });
+    }
+  });
+
+  it('refuses an alignment that is not one of the three', () => {
+    const out = parseContent(
+      doc(table([cell('tableCell', 'x', { align: 'justify; color: red' })])),
+    );
+    expect(out).toEqual({ error: 'invalid_content' });
+  });
+
+  it('refuses a colwidth that is not a short list of numbers', () => {
+    for (const colwidth of ['100', [1, 'x'], new Array(MAX_CELL_SPAN + 1).fill(10)]) {
+      const out = parseContent(doc(table([cell('tableCell', 'x', { colwidth })])));
+      expect(out, JSON.stringify(colwidth)).toEqual({ error: 'invalid_content' });
+    }
   });
 });
