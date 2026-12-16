@@ -664,6 +664,131 @@ describe('contributors', () => {
   });
 });
 
+describe('search', () => {
+  interface Result {
+    id: string;
+    title: string;
+    excerpt: string;
+    contributors: { handle: string | null; role: string }[];
+  }
+  interface Author {
+    member_id: string;
+    handle: string | null;
+    role: string;
+    docs: number;
+  }
+  const search = async (cookie: string, params: Record<string, string> = {}) =>
+    await callJson<{ results: Result[]; authors: Author[]; truncated: boolean; error?: string }>(
+      `/api/notes/search?${new URLSearchParams(params)}`,
+      { cookie },
+    );
+
+  it('matches the title or the body, and excerpts around the match', async () => {
+    const coach = await signUpCoach(6180);
+    const chassis = await makeDoc(coach, { title: 'Chassis notes' });
+    const intake = await makeDoc(coach, { title: 'Intake' });
+    await putContent(
+      coach,
+      intake.id,
+      body(`${'filler '.repeat(40)}the compliant wheels kept jamming`),
+    );
+
+    const byTitle = await search(coach, { q: 'chassis' });
+    expect(byTitle.status).toBe(200);
+    expect(byTitle.body.results.map((r) => r.id)).toEqual([chassis.id]);
+
+    const byBody = await search(coach, { q: 'COMPLIANT' });
+    expect(byBody.body.results.map((r) => r.id)).toEqual([intake.id]);
+    expect(byBody.body.results[0].excerpt).toContain('compliant wheels');
+    // Cut at a word boundary and marked as cut.
+    expect(byBody.body.results[0].excerpt).toMatch(/^…filler filler/);
+    expect(byBody.body.results[0].excerpt.length).toBeLessThanOrEqual(181);
+  });
+
+  it('treats % and _ as text, not wildcards', async () => {
+    const coach = await signUpCoach(6181);
+    const pct = await makeDoc(coach, { title: 'Budget 100% spent' });
+    await makeDoc(coach, { title: 'Something else' });
+    expect((await search(coach, { q: '%' })).body.results.map((r) => r.id)).toEqual([pct.id]);
+    expect((await search(coach, { q: '_' })).body.results).toEqual([]);
+  });
+
+  it("lets a coach see only the pages one author wrote in, with everyone's counts", async () => {
+    const coach = await signUpCoach(6182);
+    const ada = await inviteAndAccept(coach, { role: 'student', handle: 'ada6182' });
+    const bo = await inviteAndAccept(coach, { role: 'student', handle: 'bo6182' });
+    const { member_id: adaId } = await whoami(ada.cookie);
+
+    const one = await makeDoc(coach, { title: 'One' });
+    const two = await makeDoc(coach, { title: 'Two' });
+    const three = await makeDoc(coach, { title: 'Three' });
+    await putContent(ada.cookie, one.id, body('ada wrote this'));
+    const rev = (await putContent(bo.cookie, two.id, body('bo wrote this'))).body.doc.rev;
+    await putContent(ada.cookie, two.id, body('then ada'), rev);
+    await putContent(coach, three.id, body('coach only'));
+
+    const mine = await search(coach, { author: adaId });
+    expect(mine.status).toBe(200);
+    expect(mine.body.results.map((r) => r.id).sort()).toEqual([one.id, two.id].sort());
+    const shared = mine.body.results.find((r) => r.id === two.id)!;
+    // Both saves can land in the same second, so the order is not asserted here.
+    expect(shared.contributors.map((c) => c.handle).sort()).toEqual(['ada6182', 'bo6182']);
+
+    // Combined with text.
+    const both = await search(coach, { author: adaId, q: 'then' });
+    expect(both.body.results.map((r) => r.id)).toEqual([two.id]);
+
+    // Students first, then adults, each with a page count.
+    expect(mine.body.authors.map((a) => [a.handle, a.role, a.docs])).toEqual([
+      ['ada6182', 'student', 2],
+      ['bo6182', 'student', 1],
+      [null, 'coach', 1],
+    ]);
+  });
+
+  it('refuses the author filter to a student and gives them no author list', async () => {
+    const coach = await signUpCoach(6183);
+    const ada = await inviteAndAccept(coach, { role: 'student', handle: 'ada6183' });
+    const { member_id: adaId } = await whoami(ada.cookie);
+    const doc = await makeDoc(ada.cookie, { title: 'Mine' });
+    await putContent(ada.cookie, doc.id, body('text'));
+
+    const filtered = await search(ada.cookie, { author: adaId });
+    expect(filtered.status).toBe(403);
+
+    const plain = await search(ada.cookie, { q: 'text' });
+    expect(plain.status).toBe(200);
+    expect(plain.body.results.map((r) => r.id)).toEqual([doc.id]);
+    expect(plain.body.authors).toEqual([]);
+  });
+
+  it('leaves out deleted pages, and their writers drop out of the counts', async () => {
+    const coach = await signUpCoach(6184);
+    const ada = await inviteAndAccept(coach, { role: 'student', handle: 'ada6184' });
+    const doc = await makeDoc(coach, { title: 'Doomed' });
+    await putContent(ada.cookie, doc.id, body('gone soon'));
+    expect((await call(`/api/notes/${doc.id}`, { method: 'DELETE', cookie: coach })).status).toBe(200);
+
+    const result = await search(coach, { q: 'gone' });
+    expect(result.body.results).toEqual([]);
+    expect(result.body.authors).toEqual([]);
+  });
+
+  it("never finds another team's pages, even by one of their authors' ids", async () => {
+    const mine = await signUpCoach(6185);
+    const theirs = await signUpCoach(6186);
+    const { member_id: theirCoach } = await whoami(theirs);
+    const doc = await makeDoc(theirs, { title: 'Secret strategy' });
+    await putContent(theirs, doc.id, body('secret'));
+
+    expect((await search(mine, { q: 'secret' })).body.results).toEqual([]);
+    const byAuthor = await search(mine, { author: theirCoach });
+    expect(byAuthor.status).toBe(200);
+    expect(byAuthor.body.results).toEqual([]);
+    expect(byAuthor.body.authors).toEqual([]);
+  });
+});
+
 describe('tenancy isolation', () => {
   it("never lets one team read, write or reparent another team's documents", async () => {
     const alpha = await signUpCoach(6160);

@@ -863,6 +863,27 @@ export interface NoteDoc {
   contributors?: NoteContributor[];
 }
 
+/** One page found by GET /api/notes/search. */
+export interface NoteSearchResult {
+  id: string;
+  title: string;
+  parent_doc_id: string | null;
+  meeting_id: string | null;
+  updated_at: number;
+  meeting_title: string | null;
+  meeting_starts_at: number | null;
+  /** About 180 characters of body text, starting just before the first match. */
+  excerpt: string;
+  /** Everyone who has written in the page, adults included, in order of starting. */
+  contributors: (NoteContributor & { role: Role })[];
+}
+
+/** Somebody the author filter can offer, with how many live pages they wrote in. */
+export interface NoteAuthor extends NoteContributor {
+  role: Role;
+  docs: number;
+}
+
 /** A student named under a document's title (migrations/0015). */
 export interface NoteContributor {
   member_id: string;
