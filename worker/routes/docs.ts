@@ -221,6 +221,136 @@ docs.get('/', requireMember, async (c) => {
   });
 });
 
+/** Results per search. A season tops out around a few hundred pages. */
+export const SEARCH_LIMIT = 50;
+/** Characters of text shown under each result. */
+const EXCERPT_CHARS = 180;
+
+/**
+ * Search the season's documents by text and, for coaches and mentors, by author.
+ *
+ * `q` matches the title or the body (content_text, the projection the Worker
+ * writes on every save). `author` is a member id and keeps only pages that
+ * member has written in, per note_doc_contributors. Either may be empty; with
+ * neither, this is simply the most recently edited pages.
+ *
+ * WHY THE AUTHOR FILTER IS ADULTS ONLY. Each byline is visible to the whole team
+ * already, but "everything Ada wrote this season" on one screen is an oversight
+ * tool, and it is the coach who asked for it. A student who sends `author` gets
+ * a 403 rather than a silently unfiltered list, so a client bug cannot pass for
+ * "she wrote nothing".
+ *
+ * LIKE is case-insensitive for ASCII only, which is SQLite's own limit and the
+ * same one lower() has, so the match and the excerpt agree on what matched.
+ *
+ * `authors` lists everyone who has written in a live page this season, with a
+ * page count, so the filter only offers names that will find something.
+ */
+docs.get('/search', requireMember, async (c) => {
+  const { teamId, member } = authOf(c);
+  const seasonId = await currentSeasonId(c.env.DB, teamId);
+  if (!seasonId) return c.json({ error: 'no_current_season' }, 409);
+
+  const isAdult = member.role === 'coach' || member.role === 'mentor';
+  const q = (c.req.query('q') ?? '').trim().slice(0, 100);
+  const author = (c.req.query('author') ?? '').trim().slice(0, 64);
+  if (author && !isAdult) return c.json({ error: 'forbidden' }, 403);
+
+  const where = ['d.team_id = ?', 'd.season_id = ?', 'd.deleted_at IS NULL'];
+  const binds: unknown[] = [teamId, seasonId];
+  if (q) {
+    const pattern = `%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
+    where.push(`(d.title LIKE ? ESCAPE '\\' OR d.content_text LIKE ? ESCAPE '\\')`);
+    binds.push(pattern, pattern);
+  }
+  if (author) {
+    where.push(
+      `EXISTS (SELECT 1 FROM note_doc_contributors c
+                WHERE c.doc_id = d.id AND c.team_id = d.team_id AND c.member_id = ?)`,
+    );
+    binds.push(author);
+  }
+
+  // The excerpt starts a little before the first match so the word is not the
+  // first thing on the line, and comes from SQL so a long page's whole body
+  // never leaves D1.
+  const { results } = await c.env.DB.prepare(
+    `SELECT d.id AS id, d.title AS title, d.parent_doc_id AS parent_doc_id,
+            d.meeting_id AS meeting_id, d.updated_at AS updated_at,
+            m.title AS meeting_title, m.starts_at AS meeting_starts_at,
+            substr(d.content_text,
+                   max(1, instr(lower(d.content_text), lower(?)) - 40),
+                   ${EXCERPT_CHARS}) AS excerpt,
+            instr(lower(d.content_text), lower(?)) > 41 AS clipped
+       FROM note_docs d
+       LEFT JOIN meetings m ON m.id = d.meeting_id AND m.team_id = d.team_id
+      WHERE ${where.join(' AND ')}
+      ORDER BY d.updated_at DESC, d.id
+      LIMIT ${SEARCH_LIMIT}`,
+  )
+    .bind(q, q, ...binds)
+    .all<{
+      id: string;
+      title: string;
+      parent_doc_id: string | null;
+      meeting_id: string | null;
+      updated_at: number;
+      meeting_title: string | null;
+      meeting_starts_at: number | null;
+      excerpt: string;
+      clipped: number;
+    }>();
+
+  const ids = results.map((r) => r.id);
+  const [people, authors] = await c.env.DB.batch<{
+    doc_id?: string;
+    member_id: string;
+    handle: string | null;
+    display_name: string;
+    role: string;
+    docs?: number;
+  }>([
+    c.env.DB.prepare(
+      `SELECT c.doc_id AS doc_id, m.id AS member_id, m.handle AS handle,
+              m.display_name AS display_name, m.role AS role
+         FROM note_doc_contributors c
+         JOIN members m ON m.id = c.member_id AND m.team_id = c.team_id
+        WHERE c.team_id = ? AND c.doc_id IN (SELECT value FROM json_each(?))
+        ORDER BY c.first_at, m.display_name`,
+    ).bind(teamId, JSON.stringify(ids)),
+    c.env.DB.prepare(
+      `SELECT m.id AS member_id, m.handle AS handle,
+              m.display_name AS display_name, m.role AS role,
+              COUNT(*) AS docs
+         FROM note_doc_contributors c
+         JOIN note_docs d ON d.id = c.doc_id AND d.team_id = c.team_id
+         JOIN members m ON m.id = c.member_id AND m.team_id = c.team_id
+        WHERE c.team_id = ? AND d.season_id = ? AND d.deleted_at IS NULL
+        GROUP BY m.id
+        ORDER BY m.role = 'student' DESC, m.display_name`,
+    ).bind(teamId, seasonId),
+  ]);
+
+  const byDoc = new Map<string, unknown[]>();
+  for (const { doc_id, ...person } of people.results) {
+    const list = byDoc.get(doc_id!) ?? [];
+    list.push(person);
+    byDoc.set(doc_id!, list);
+  }
+
+  return c.json({
+    results: results.map(({ clipped, excerpt, ...r }) => ({
+      ...r,
+      // A window that starts mid-page starts mid-word too, so drop the partial
+      // word and say that text was cut.
+      excerpt: clipped ? `…${excerpt.slice(excerpt.indexOf(' ') + 1)}` : excerpt,
+      contributors: byDoc.get(r.id) ?? [],
+    })),
+    authors: isAdult ? authors.results : [],
+    truncated: results.length === SEARCH_LIMIT,
+  });
+});
+
 docs.get('/:docId', requireMember, async (c) => {
   const { teamId } = authOf(c);
   const row = await c.env.DB.prepare(

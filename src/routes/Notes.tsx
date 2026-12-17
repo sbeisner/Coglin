@@ -15,6 +15,12 @@ import { AgendaPanel } from '@/components/meetings/AgendaPanel';
 import { DocTree } from '@/components/notes/DocTree';
 import { LiveIndicator } from '@/components/notes/LiveIndicator';
 import { NoteContributors } from '@/components/notes/NoteContributors';
+import {
+  NoteSearchBar,
+  NoteSearchResults,
+  isSearching,
+  type NoteSearchQuery,
+} from '@/components/notes/NoteSearch';
 import { SaveIndicator } from '@/components/notes/SaveIndicator';
 import { cn } from '@/lib/utils';
 import type { NoteContributor, NoteDocSummary } from '@/types';
@@ -47,6 +53,8 @@ export default function Notes() {
   const navigate = useNavigate();
   const { member } = useSession();
   const canEdit = member.role !== 'viewer';
+  const isAdult = member.role === 'coach' || member.role === 'mentor';
+  const [search, setSearch] = useState<NoteSearchQuery>({ q: '', author: '' });
 
   const [reloadKey, setReloadKey] = useState(0);
   const tree = useAsync(() => api.listDocs(), [reloadKey]);
@@ -135,38 +143,56 @@ export default function Notes() {
 
   const sidebar = (
     <>
-      {tree.status === 'loading' && <Skeleton className="h-64" />}
-      {tree.status === 'error' && (
-        <p role="alert" className="text-destructive px-2 text-sm">
-          Could not load your notes. Reload the page.
-        </p>
+      {docs.length > 0 && (
+        <NoteSearchBar
+          value={search}
+          onChange={setSearch}
+          showAuthors={isAdult}
+          reloadKey={reloadKey}
+        />
       )}
-      {tree.status === 'ready' && docs.length === 0 ? (
-        <EmptyState
-          title="No notes yet."
-          aside="A document can stand on its own or belong to a meeting. Everything you type is saved as you go."
-          action={
-            canEdit ? (
-              <Button size="sm" onClick={() => void onCreate({})}>
-                New document
-              </Button>
-            ) : undefined
-          }
+      {isSearching(search) ? (
+        <NoteSearchResults
+          query={search}
+          activeDocId={docId ?? null}
+          showAdults={isAdult}
         />
       ) : (
-        tree.status === 'ready' && (
-          <DocTree
-            docs={docs}
-            meetings={meetings.data ?? []}
-            flagged={flagged}
-            activeDocId={docId ?? null}
-            canEdit={canEdit}
-            onMove={(id, input) => void onMove(id, input)}
-            onCreate={(input) => void onCreate(input)}
-            onRename={onRename}
-            onDelete={(doc) => void onDelete(doc)}
-          />
-        )
+        <>
+          {tree.status === 'loading' && <Skeleton className="h-64" />}
+          {tree.status === 'error' && (
+            <p role="alert" className="text-destructive px-2 text-sm">
+              Could not load your notes. Reload the page.
+            </p>
+          )}
+          {tree.status === 'ready' && docs.length === 0 ? (
+            <EmptyState
+              title="No notes yet."
+              aside="A document can stand on its own or belong to a meeting. Everything you type is saved as you go."
+              action={
+                canEdit ? (
+                  <Button size="sm" onClick={() => void onCreate({})}>
+                    New document
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : (
+            tree.status === 'ready' && (
+              <DocTree
+                docs={docs}
+                meetings={meetings.data ?? []}
+                flagged={flagged}
+                activeDocId={docId ?? null}
+                canEdit={canEdit}
+                onMove={(id, input) => void onMove(id, input)}
+                onCreate={(input) => void onCreate(input)}
+                onRename={onRename}
+                onDelete={(doc) => void onDelete(doc)}
+              />
+            )
+          )}
+        </>
       )}
       {error && (
         <p role="alert" className="text-destructive mt-3 px-2 text-sm">
